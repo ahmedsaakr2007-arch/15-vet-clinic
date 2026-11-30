@@ -1,0 +1,12 @@
+digraph usecase { rankdir=LR; bgcolor="white"; node [fontname="DejaVu Sans", fontsize=11]; edge [fontname="DejaVu Sans", fontsize=9, color="#54657a"];
+  o [label="Pet parent", shape=box, style="rounded,filled", fillcolor="#DCE6FA"];
+  v [label="Vet / reception", shape=box, style="rounded,filled", fillcolor="#CDEBF5"];
+  adm [label="Shelter admin", shape=box, style="rounded,filled", fillcolor="#E6D2F5"];
+  node [shape=ellipse, style=filled, fillcolor="white", color="#1C49C2"];
+  a1 [label="Book visit"]; a2 [label="Request refill"]; a3 [label="Board a pet"]; a4 [label="Adopt a pet, apply"]; a5 [label="Pay invoice"];
+  node [color="#036A93"];
+  b1 [label="Calendar, check in"]; b2 [label="SOAP note, sign"]; b3 [label="Vaccines, prescriptions"]; b4 [label="Pharmacy, labs"]; b5 [label="Billing"];
+  node [color="#6504B5"];
+  c1 [label="Application pipeline"]; c2 [label="Fosters"]; c3 [label="Reports, people, services"];
+  o -> a1; o -> a2; o -> a3; o -> a4; o -> a5; v -> b1; v -> b2; v -> b3; v -> b4; v -> b5; adm -> c1; adm -> c2; adm -> c3;
+}

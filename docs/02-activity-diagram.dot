@@ -1,0 +1,5 @@
+digraph act { rankdir=TB; bgcolor="white"; node [fontname="DejaVu Sans", fontsize=11]; edge [fontname="DejaVu Sans", fontsize=9, color="#54657a"]; node [shape=box, style="rounded,filled", fillcolor="white", color="#1C49C2"];
+  subgraph cluster_u { label="Pet parent"; style=filled; fillcolor="#F4F4F4"; a1 [label="Choose pet, type, slot"]; a2 [label="Arrive, check in"]; a3 [label="Receive care, vaccines, Rx"]; a4 [label="Pay invoice"]; }
+  subgraph cluster_s { label="System"; style=filled; fillcolor="#CDEBF5"; b1 [label="R1-R3: hours, overlap, grid"]; b2 [label="R4: status flow"]; b3 [label="R5-R11: vaccine, dose, allergy, SOAP"]; b4 [label="R12, R13: invoice, tax, lock"]; }
+  a1 -> b1 -> a2 -> b2 -> a3 -> b3 -> a4 -> b4;
+}
