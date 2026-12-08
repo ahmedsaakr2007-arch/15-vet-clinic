@@ -1,4 +1,6 @@
+# PawsCare
 
+Vet clinic desktop app: pet records and appointments, visits and diagnoses, vaccines and prescriptions, lab orders and invoices, boarding stays and adoption listings.
 
 ---
 
