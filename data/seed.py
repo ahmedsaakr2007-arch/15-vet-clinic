@@ -4,15 +4,34 @@ from __future__ import annotations
 
 import os
 import random
+import sys
 from datetime import date, datetime, timedelta
 
 from data.database import Database
 from data.seed_catalog import (APPT_TYPES, BREEDS, DIAGNOSES, KENNELS, LABS, MEDS, OWNERS, PET_NAMES, SERVICES, SHELTER, STORIES, VACCINES)
 from logic import core
+from logic.exceptions import ValidationError  # noqa: E402
 from logic.hub import PawsCareHub
 
 MESSAGES = ["Hi, Biscuit is scratching his ears a lot. Can we book something this week?", "Thank you for the reminder, we will come on Saturday.", "Is it fine to give the tablet with food?", "She is eating well again, thank you doctor!"]
 
+
+
+SKIPPED: list[str] = []
+
+
+def skip(step: str, exc: Exception) -> None:
+    """A demo step the business rules refused is fine to skip. Anything else is a bug, so re-raise it."""
+    if not isinstance(exc, ValidationError):
+        raise exc
+    SKIPPED.append(step + ": " + str(exc))
+
+
+def report_skips() -> None:
+    if SKIPPED:
+        print("seed: " + str(len(SKIPPED)) + " demo step(s) skipped by the business rules")
+        for line in SKIPPED[:5]:
+            print("  - " + line)
 
 def seed(path: str) -> None:
     if os.path.exists(path):
@@ -118,8 +137,8 @@ def seed(path: str) -> None:
                 try:
                     out = hub.prescribe(v["vet_id"], v["pet_id"], meds[m], v["id"], rnd.choice([1, 2]), rnd.choice([5, 7, 10, 14]), rnd.choice([0, 1, 2]), "Give with food.")
                     db.run("UPDATE prescriptions SET issued_on = ? WHERE id = ?", [v["on_date"], out["id"]])
-                except Exception:
-                    pass
+                except Exception as exc:
+                    skip("prescription for visit " + str(v["id"]), exc)
         if rnd.random() < 0.3:
             code = rnd.choice(list(tests))
             oid = hub.order_lab(v["vet_id"], v["pet_id"], tests[code][0], v["id"])
@@ -150,7 +169,10 @@ def seed(path: str) -> None:
                 if start <= core.now():
                     raise ValueError("past")
                 hub.book(ids["Salma Reda"], pid, types[tcode], r, ts(start), rnd.choice(complaints))
-            except Exception:
+            except ValueError:
+                continue          # the deliberate "past" sentinel above: this slot is behind us
+            except Exception as exc:
+                skip("booking " + str(pid) + " on " + str(start), exc)
                 continue
     # today's: mark some as checked in
     for a in db.rows("SELECT id FROM appointments WHERE substr(start_at,1,10) = ? AND status = 'booked' ORDER BY start_at LIMIT 2", [today.isoformat()]):
@@ -176,7 +198,8 @@ def seed(path: str) -> None:
         who = owners[(i * 3 + 1) % len(owners)]
         try:
             aid = hub.apply(who, pid, "We have wanted a companion for a long time and have time and space at home.", "Had pets before.")
-        except Exception:
+        except Exception as exc:
+            skip("application for pet " + str(pid), exc)
             continue
         try:
             if stage in ("screening", "home_check", "declined"):
@@ -185,8 +208,8 @@ def seed(path: str) -> None:
                 hub.advance(ids["Karim Adel"], aid, "home_check", "Visit planned.", (today + timedelta(days=3)).isoformat())
             if stage == "declined":
                 hub.advance(ids["Karim Adel"], aid, "declined", "Not a good fit for this pet.")
-        except Exception:
-            pass
+        except Exception as exc:
+            skip("application stages for pet " + str(pid), exc)
     # approved application with invoice, a fostered pet, a boarding stay
     done = [p for p in shelter_ids if db.value("SELECT shelter_status FROM pets WHERE id = ?", [p], "") == "pending"]
     for i, pid in enumerate(done[:1]):
@@ -219,8 +242,8 @@ def seed(path: str) -> None:
                 continue
             db.insert("refill_requests", {"prescription_id": rx["id"], "requested_by": rx["owner_id"], "requested_at": ts(), "note": "Running low, please refill."})
             n += 1
-    except Exception:
-        pass
+    except Exception as exc:
+        skip("refill requests", exc)
     try:
         free = [p for p in avail if not db.value("SELECT COUNT(*) FROM applications WHERE pet_id = ?", [p], 0)]
         if len(free) > 2:
@@ -229,8 +252,8 @@ def seed(path: str) -> None:
             hub.advance(ids["Karim Adel"], aid, "home_check", "", (today - timedelta(days=1)).isoformat())
             hub.advance(ids["Karim Adel"], aid, "approved", "Lovely home.", "", True)
             hub.adoption_invoice(ids["Karim Adel"], aid)
-    except Exception:
-        pass
+    except Exception as exc:
+        skip("approved application", exc)
     made = 0
     for pid in pets:
         if made >= 5:
@@ -260,4 +283,10 @@ def seed(path: str) -> None:
     db.run("DELETE FROM notifications")
     for o in owners[:8]:
         hub.notify(o, "Vaccine reminder", "A booster is due soon", "pets")
+    report_skips()
     db.close()
+
+
+if __name__ == "__main__":
+    seed(sys.argv[1] if len(sys.argv) > 1 else Database().path)
+    print("Demo data written.")

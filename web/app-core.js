@@ -153,5 +153,43 @@
     if (window.I18N) I18N.apply();
     return m;
   };
+  /* the confirmation after a booking, carrying what the pet is due for (E16) */
+  PC.bookingDone = function (id) {
+    PC.get('appointment/confirmation', {id: id}).then(function (c) {
+      var mm = K.modal(PC.T('Appointment booked'), h('div', {class: 'stack'},
+        h('div', {class: 'item'}, K.icon('calendar', 18), h('div', {class: 'grow'}, h('b', null, c.type_name + ' - ' + c.pet_name), h('small', null, PC.stamp(c.start_at) + ' - ' + c.resource_name))),
+        c.reminder ? h('div', {class: 'alert info'}, K.icon('bell', 18), h('span', null, c.reminder)) : null),
+        [K.btn(PC.T('Done'), 'primary', function () { mm.close(); PC.go(PC.staff() ? 'v/today' : 'p/appointments'); })]);
+      PC.after();
+    }).catch(K.fail);
+  };
+
+  /* a printable prescription for one medication (E15): a preview you can print */
+  /* "once a day" reads like a prescription; "1 times a day" does not. */
+  PC.perDay = function (n) {
+    n = Number(n) || 0;
+    if (n === 1) return PC.T('once a day');
+    if (n === 2) return PC.T('twice a day');
+    return n + ' ' + PC.T('times a day');
+  };
+
+  PC.printRx = function (petName, ownerName, r) {
+    var sheet = h('div', {class: 'rxsheet'},
+      h('h1', null, PC.T('Prescription')),
+      h('div', {class: 'rxmeta'}, h('b', null, petName), h('span', null, ownerName ? PC.T('Owner') + ': ' + ownerName : ''), h('span', null, PC.day(new Date().toISOString()))),
+      h('div', {class: 'rxline'}, h('b', null, r.med),
+        h('div', null, r.dose_mg + ' mg, ' + PC.perDay(r.per_day) + ', ' + r.days + ' ' + PC.T('days') + ' - ' + r.quantity + ' ' + PC.T('to dispense')),
+        r.notes ? h('div', {class: 'muted'}, r.notes) : null),
+      h('div', {class: 'rxsig'}, PC.T('Veterinarian') + ': ______________________'));
+    var mm = K.modal(PC.T('Prescription'), sheet, [K.btn(PC.T('Close'), 'ghost', function () { mm.close(); }),
+      K.btn(PC.T('Print'), 'primary', function () {
+        document.body.classList.add('rxmode');
+        window.onafterprint = function () { document.body.classList.remove('rxmode'); window.onafterprint = null; };
+        window.print();
+        setTimeout(function () { document.body.classList.remove('rxmode'); }, 800);
+      }, 'printer')], {wide: false});
+    PC.after();
+  };
+
   PC.petLink = function (p, v) { return (PC.staff() ? 'v' : 'p') + '/pet/' + (p.id || p.pet_id || p); };
 })();

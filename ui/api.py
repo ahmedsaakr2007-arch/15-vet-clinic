@@ -45,6 +45,7 @@ def build_routes(hub: PawsCareHub) -> dict[str, Route]:
         "/api/appointments": lambda q, b: hub.my_appointments(me(q, b)),
         "/api/slots": lambda q, b: hub.slots(_int(q.get("resource")), _int(q.get("type")), q.get("day", "")),
         "/api/book": lambda q, b: hub.book(me(q, b), _int(b.get("pet")), _int(b.get("type")), _int(b.get("resource")), str(b.get("start", "")), str(b.get("reason", ""))),
+        "/api/appointment/confirmation": lambda q, b: hub.booking_confirmation(me(q, b), _int(q.get("id"))),
         "/api/appointment/status": lambda q, b: hub.move_status(me(q, b), _int(b.get("id")), str(b.get("status", ""))),
         "/api/meds": lambda q, b: hub.my_meds(me(q, b)),
         "/api/refill/request": lambda q, b: hub.request_refill(me(q, b), _int(b.get("id")), str(b.get("note", ""))),

@@ -128,7 +128,7 @@ body.m-v .hero { background: #101820; } body.m-v .hero p { color: #D2DCE4; } bod
 .tag.g { background: var(--green-bg); color: var(--green-ink); } .tag.w { background: var(--warn-bg); color: var(--warn-ink); } .tag.r { background: var(--bad-bg); color: var(--bad-ink); }
 .fit { font-weight: 900; font-size: 13px; padding: 2px 10px; border-radius: 999px; background: var(--green-bg); color: var(--green-ink); }
 .pethead { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 18px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 16px 20px; box-shadow: var(--shadow); }
-.pethead .petpic { height: 96px; width: 96px; border-radius: 24px; } .pethead h2 { margin: 0; font-size: 26px; } @media (max-width: 700px) { .pethead { grid-template-columns: 72px 1fr; } .pethead .petpic { width: 72px; height: 72px; } }
+.pethead .petpic { height: 96px; width: 96px; border-radius: 24px; } .pethead h2 { margin: 0; font-size: 26px; } @media (max-width: 700px) { .pethead { grid-template-columns: 72px minmax(0, 1fr); } .pethead .petpic { width: 72px; height: 72px; } }
 .alertbar { background: var(--bad-bg); color: var(--bad-ink); border-radius: 12px; padding: 8px 14px; font-weight: 700; display: flex; gap: 8px; align-items: center; margin-top: 10px; }
 .vcard { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 10px 4px; border-bottom: 1px solid var(--line); }
 .meter { height: 10px; border-radius: 999px; background: var(--head); overflow: hidden; } .meter i { display: block; height: 100%; background: var(--green); border-radius: 999px; }
@@ -169,3 +169,44 @@ body.m-v .hero { background: #101820; } body.m-v .hero p { color: #D2DCE4; } bod
 .pill { display: inline-flex; align-items: center; font-size: 12px; font-weight: 800; padding: 2px 10px; border-radius: 999px; background: var(--head); color: var(--ink); white-space: nowrap; }
 .timeline { display: grid; gap: 0; } .timeline .ev { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 12px; padding: 8px 0; } .timeline .ev i { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); margin-top: 6px; }
 @media print { .osb, .obar, .no-print { display: none !important; } .oapp { display: block; } }
+
+/* a prescription sheet printed on its own */
+.rxsheet{background: #fff; color: #111; padding: 18px 20px; border-radius: 8px}
+.rxsheet h1{font-size: 22px; margin: 0 0 12px}
+.rxsheet .rxmeta{display: flex; gap: 18px; flex-wrap: wrap; color: #333; margin-bottom: 16px; font-size: 14px}
+.rxsheet .rxline{padding: 12px 0; border-top: 1px solid #ddd; border-bottom: 1px solid #ddd; font-size: 15px}
+.rxsheet .rxsig{margin-top: 28px; font-size: 14px; color: #333}
+@media print {
+  body.rxmode > *:not(.backdrop){display: none !important}
+  body.rxmode .backdrop{position: static !important; background: none !important; display: block !important}
+  body.rxmode .modal{box-shadow: none !important; border: 0 !important; max-width: none !important}
+  body.rxmode .modal-head, body.rxmode .modal-actions{display: none !important}
+  body.rxmode .rxsheet{padding: 0}
+}
+
+/* the today board: schedule wide, the side column narrow, stacked on a phone */
+.todaygrid{grid-template-columns:2fr 1fr}
+@media (max-width:820px){ .todaygrid{grid-template-columns:1fr !important} }
+
+/* phones: nothing inside a card may push the page wider than the screen */
+@media (max-width:600px){
+  .grid,.grid > *,.list,.item{min-width:0}
+  .item{flex-wrap:wrap;row-gap:6px}
+  .item b,.item small,.item .grow{overflow-wrap:anywhere}
+  .item .row{flex-wrap:wrap;justify-content:flex-start}
+  .card,.card *{max-width:100%}
+}
+
+/* the pet header and its tags must not widen the page on a phone */
+.pethead{grid-template-columns:96px minmax(0,1fr)}
+.pethead > div{min-width:0}
+.tags{flex-wrap:wrap}
+@media (max-width:700px){ .pethead{grid-template-columns:72px minmax(0,1fr)} .pethead h2{overflow-wrap:anywhere} }
+
+@media (max-width:600px){
+  .omain{min-width:0}
+  .pethead{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  .pethead > div{flex:1 1 200px;min-width:0}
+  .tag{white-space:normal;max-width:100%}
+  .tags{max-width:100%}
+}

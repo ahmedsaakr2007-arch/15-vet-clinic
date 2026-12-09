@@ -113,6 +113,10 @@ class PawsCareHub(ShelterMixin):
                 "labs": self.db.rows("SELECT o.id, p.name AS pet_name, t.name FROM lab_orders o JOIN pets p ON p.id = o.pet_id JOIN lab_tests t ON t.id = o.test_id WHERE o.status = 'ordered'"),
                 "low_stock": self.db.rows("SELECT id, name, stock, reorder_level FROM medications WHERE stock <= reorder_level ORDER BY stock"),
                 "boarding_in": self.db.rows("SELECT s.id, s.check_in, s.check_out, s.status, p.name AS pet_name, k.code FROM stays s JOIN pets p ON p.id = s.pet_id JOIN kennels k ON k.id = s.kennel_id WHERE s.status IN ('booked','in') AND s.check_in <= ? AND s.check_out >= ? ORDER BY s.check_in", [d, d]),
+                "vacc_due": self.db.rows("SELECT p.id AS pet_id, p.name AS pet_name, u.name AS owner_name, v.name AS vaccine, x.next_due FROM vaccinations x "
+                                         "JOIN vaccines v ON v.id = x.vaccine_id JOIN pets p ON p.id = x.pet_id LEFT JOIN users u ON u.id = p.owner_id "
+                                         "WHERE x.given_on = (SELECT MAX(given_on) FROM vaccinations y WHERE y.pet_id = x.pet_id AND y.vaccine_id = x.vaccine_id) "
+                                         "AND x.next_due <= ? ORDER BY x.next_due", [(core.today() + timedelta(days=30)).isoformat()]),
                 "overdue_vacc": int(self.db.value("SELECT COUNT(DISTINCT x.pet_id) FROM vaccinations x WHERE x.next_due < ? AND x.given_on = (SELECT MAX(given_on) FROM vaccinations y WHERE y.pet_id = x.pet_id AND y.vaccine_id = x.vaccine_id)", [d], 0))}
 
     def pharmacy(self, uid: int) -> dict[str, Any]:

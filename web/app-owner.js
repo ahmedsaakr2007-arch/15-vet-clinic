@@ -72,7 +72,7 @@
             staff && PC.isVet() ? K.btn(T('Record a vaccine'), 'primary', function () { PC.vaccForm(p); }, 'plus') : null),
             K.card(T('Given'), h('div', {class: 'list'}, vc.given.map(function (g) { return h('div', {class: 'item'}, K.icon('check', 16), h('div', {class: 'grow'}, h('b', null, g.name), h('small', null, PC.day(g.given_on) + (g.batch ? ' - ' + g.batch : ''))), g.latest ? null : PC.state('history')); }))), ''));
         } else if (t === 'meds') {
-          body.appendChild(K.card('', p.rx.length ? h('div', {class: 'list'}, p.rx.map(function (r) { return h('div', {class: 'item'}, K.icon('pill', 18), h('div', {class: 'grow'}, h('b', null, r.med + ' - ' + r.dose_mg + ' mg x ' + r.per_day + '/' + T('day')), h('small', null, r.days + ' ' + T('days') + ' - ' + r.quantity + ' ' + T('units') + ' - ' + PC.day(r.issued_on) + ' - ' + T('refills') + ' ' + r.refills_used + '/' + r.refills_allowed)), r.refill_status ? PC.state(r.refill_status) : null, r.controlled ? K.badge(T('Controlled'), 'warn') : null, staff ? null : K.btn(T('Refill'), 'ghost', function () { PC.refillAsk(r.id); })); })) : PC.empty('pill', T('No medications'))));
+          body.appendChild(K.card('', p.rx.length ? h('div', {class: 'list'}, p.rx.map(function (r) { return h('div', {class: 'item'}, K.icon('pill', 18), h('div', {class: 'grow'}, h('b', null, r.med + ' - ' + r.dose_mg + ' mg x ' + r.per_day + '/' + T('day')), h('small', null, r.days + ' ' + T('days') + ' - ' + r.quantity + ' ' + T('units') + ' - ' + PC.day(r.issued_on) + ' - ' + T('refills') + ' ' + r.refills_used + '/' + r.refills_allowed)), r.refill_status ? PC.state(r.refill_status) : null, r.controlled ? K.badge(T('Controlled'), 'warn') : null, h('div', {class: 'row'}, K.btn(T('Print'), 'ghost', function () { PC.printRx(p.name, p.owner ? p.owner.name : '', r); }, 'print'), staff ? null : K.btn(T('Refill'), 'ghost', function () { PC.refillAsk(r.id); }))); })) : PC.empty('pill', T('No medications'))));
           if (staff && PC.isVet()) body.appendChild(h('div', {style: {marginTop: '12px'}}, K.btn(T('New prescription'), 'primary', function () { PC.rxForm(p); }, 'plus')));
         } else if (t === 'labs') {
           body.appendChild(K.card('', p.labs.length ? K.table({pageSize: 10, rows: p.labs, cols: [{key: 'name', label: T('Test')}, {key: 'ordered_at', label: T('Ordered'), render: function (r) { return PC.stamp(r.ordered_at); }}, {key: 'value', label: T('Value'), render: function (r) { return r.value === null ? '-' : r.value + ' ' + r.unit; }}, {key: 'low', label: T('Range'), render: function (r) { return r.low + ' - ' + r.high; }}, {key: 'flag', label: T('Flag'), render: function (r) { return r.status === 'ordered' ? PC.state('ordered') : PC.state(r.flag); }}]}) : PC.empty('scan', T('No lab tests'))));
@@ -126,7 +126,7 @@
       box.appendChild(K.card(T('Free times'), slots));
       box.appendChild(h('div', {style: {marginTop: '14px'}}, K.btn(T('Book this time'), 'primary', function () {
         if (!st.time) { K.toast(T('Pick a time first'), 'error'); return; }
-        PC.post('book', {pet: st.pet, type: st.type, resource: st.resource, start: st.day + ' ' + st.time, reason: reason.value}).then(function () { K.toast(T('Booked')); PC.go('p/appointments'); }).catch(K.fail);
+        PC.post('book', {pet: st.pet, type: st.type, resource: st.resource, start: st.day + ' ' + st.time, reason: reason.value}).then(function (r) { PC.bookingDone(r); }).catch(K.fail);
       }, 'check')));
       m.appendChild(box); load(); after();
     }).catch(K.fail);

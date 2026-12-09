@@ -1,6 +1,19 @@
 # PawsCare
 
-Vet clinic desktop app: pet records and appointments, visits and diagnoses, vaccines and prescriptions, lab orders and invoices, boarding stays and adoption listings.
+A veterinary clinic and pet adoption centre in one system: a resource calendar with real appointment slots, a pet-first clinical record (visits, vaccines, prescriptions, lab results and weight on one page with tabs), a pharmacy with refills and stock, boarding, billing, and an adoption pipeline.
+
+The pet is the record. The owner hangs off the pet, and the visits, vaccines, prescriptions and lab results hang off the pet too, so the clinic opens one page and sees the whole animal.
+
+| Screenshot | What it shows |
+| --- | --- |
+| ![Today](docs/screenshots/01-today.png) | Today at the clinic: the day's appointments with their pet, reason and actions, the vaccines due list with overdue marks, work waiting to be signed, and who is boarding. |
+| ![The pet record](docs/screenshots/02-pet-record.png) | A pet record: owner, allergies and tags at the top, then Summary, Visits, Vaccines, Medications, Lab results and Weight as tabs. |
+| ![A booking confirmation](docs/screenshots/03-booking-confirmation.png) | The confirmation after booking, naming the vaccine the pet is due for. |
+| ![A prescription](docs/screenshots/04-prescription.png) | A printable prescription for one medication, with the dose, the days and what to dispense. |
+| ![Today at phone width](docs/screenshots/05-today-phone.png) | The same day at 390 px wide: the schedule and the side cards stack, and the page holds the screen width. |
+| ![A pet record at phone width](docs/screenshots/06-pet-record-phone.png) | The pet record at 390 px wide. |
+
+The database that ships with the app is made-up sample data: invented pets, owners, vets and visits for a fictional clinic. Nothing in it is a real animal or a real person.
 
 ---
 

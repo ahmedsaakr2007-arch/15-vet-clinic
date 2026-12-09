@@ -52,6 +52,27 @@ class CareMixin(BaseMixin):
             self.notify(pet["owner_id"], "Appointment booked", f"{pet['name']}: {t['name']} on {core.stamp(s)[:16]}", "appointments")
         return aid
 
+    def booking_confirmation(self, uid: int, appt_id: int) -> dict[str, Any]:
+        """E16: the confirmation shown after booking, carrying the vaccine or visit that is due for that pet."""
+        a = self.db.row("SELECT a.*, t.name AS type_name, r.name AS resource_name, p.name AS pet_name, p.species, p.id AS pet_id, u.name AS owner_name "
+                        "FROM appointments a JOIN appointment_types t ON t.id = a.type_id JOIN resources r ON r.id = a.resource_id "
+                        "JOIN pets p ON p.id = a.pet_id LEFT JOIN users u ON u.id = p.owner_id WHERE a.id = ?", [appt_id])
+        self.need(a is not None, "Appointment not found.")
+        assert a is not None
+        self.need(self.can_see_pet(uid, self.pet(a["pet_id"])), "This is not your pet.")
+        due = self.db.row("SELECT v.name, x.next_due FROM vaccinations x JOIN vaccines v ON v.id = x.vaccine_id WHERE x.pet_id = ? "
+                          "AND x.given_on = (SELECT MAX(given_on) FROM vaccinations y WHERE y.pet_id = x.pet_id AND y.vaccine_id = x.vaccine_id) "
+                          "ORDER BY x.next_due LIMIT 1", [a["pet_id"]])
+        rem = self.db.row("SELECT text, due_on FROM reminders WHERE pet_id = ? AND done = 0 ORDER BY due_on LIMIT 1", [a["pet_id"]])
+        line = ""
+        if due and due["next_due"]:
+            late = core.pday(due["next_due"]) < core.today()
+            line = f"{a['pet_name']} is {'overdue for' if late else 'due for'} the {due['name']} vaccine on {due['next_due']}."
+        elif rem:
+            line = f"{a['pet_name']}: {rem['text']} on {rem['due_on']}."
+        a["reminder"] = line
+        return a
+
     def move_status(self, uid: int, appt_id: int, status: str) -> dict[str, Any]:
         a = self.db.row("SELECT a.*, p.owner_id, p.name AS pet_name FROM appointments a JOIN pets p ON p.id = a.pet_id WHERE a.id = ?", [appt_id])
         self.need(a is not None, "Appointment not found.")
