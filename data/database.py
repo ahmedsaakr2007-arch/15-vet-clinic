@@ -7,6 +7,21 @@ import sqlite3
 import sys
 from typing import Any, Iterable
 
+try:  # the hosted demo talks to Turso; the desktop build never has it
+    import store  # type: ignore
+except Exception:  # pragma: no cover - frozen build without store.py
+    store = None
+
+
+def remote_database() -> bool:
+    """True when the app is talking to the shared Turso database, not a local file.
+
+    Set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN and every query goes over HTTPS to
+    one database that all serverless instances share. Unset, nothing changes: a
+    local SQLite file, the same code path the desktop build has always used.
+    """
+    return store is not None and store.enabled()
+
 if getattr(sys, "frozen", False):
     # Packaged exe (PyInstaller): read bundled files from its temp folder,
     # keep the database next to the exe so it survives restarts.
@@ -28,9 +43,14 @@ class Database:
 
     def connect(self) -> sqlite3.Connection:
         if self._conn is None:
-            self._conn = sqlite3.connect(self.path, check_same_thread=False)
-            self._conn.row_factory = sqlite3.Row
-            self._conn.execute("PRAGMA foreign_keys = ON")
+            if remote_database():
+                # Hosted demo: one Turso database, reached over HTTPS with a
+                # server-side token. Same SQL, same call sites.
+                self._conn = store.connect()  # type: ignore[assignment]
+            else:
+                self._conn = sqlite3.connect(self.path, check_same_thread=False)
+                self._conn.row_factory = sqlite3.Row
+                self._conn.execute("PRAGMA foreign_keys = ON")
         return self._conn
 
     def close(self) -> None:
@@ -39,11 +59,19 @@ class Database:
             self._conn = None
 
     def init_schema(self) -> None:
+        if remote_database():
+            # The schema file starts with DROP TABLE. On the shared database that
+            # would wipe every visitor's record, so it is never run against one.
+            raise RuntimeError(
+                "Refusing to rebuild the schema of the shared database; "
+                "load a local file with tools/turso_load.py instead")
         with open(SCHEMA_PATH, encoding="utf-8") as fh:
             self.connect().executescript(fh.read())
         self.connect().commit()
 
-    reset = init_schema
+    def reset(self) -> None:
+        """Drop and recreate every table (used by the seed script and tests)."""
+        self.init_schema()
 
     # ------------------------------------------------------------ helpers
     def rows(self, sql: str, args: Iterable[Any] = ()) -> list[dict[str, Any]]:
