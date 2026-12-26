@@ -14,6 +14,10 @@
   --bar-muted: #5A6069;
 }
 .gate { background: var(--page-bg) !important; color: var(--ink); }
+/* The clinic face paints its phone bar dark, so the bar needs light ink or the brand
+   reads black on near-black. */
+body.m-v { --bar-ink: #FFFFFF; --bar-muted: #B6C4CF; }
+
 /* The white page base needs the gate's own white text turned back into ink, or the
    headline and the brand disappear into the background. */
 .gate h1, .gate .brand, .gate .tools .icon-btn { color: var(--ink); }
